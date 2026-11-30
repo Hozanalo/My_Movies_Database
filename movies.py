@@ -3,12 +3,7 @@ from datetime import datetime
 import movie_storage
 
 def main():
-    # Dictionary to store the movies and the rating
-    movies = movie_storage.get_movies()
-
-
-    # Handle user input handling for options 0-8.
-    # Display an error message for invalid choices and allow users to select another option
+    """Run the menu and report storage errors without ending the app."""
     while True:
         run_menu()
         user_choice = input("Enter choice (0-8): ")
@@ -17,36 +12,40 @@ def main():
             print("Bye!")
             break
 
-        elif user_choice == "1":
-            list_all_movies(movies)
+        try:
+            if user_choice == "1":
+                list_all_movies()
 
-        elif user_choice == "2":
-            add_new_movie(movies)
+            elif user_choice == "2":
+                add_new_movie()
 
-        elif user_choice == "3":
-            delete_movie(movies)
+            elif user_choice == "3":
+                delete_movie()
 
-        elif user_choice == "4":
-            update_movie_rate(movies)
+            elif user_choice == "4":
+                update_movie_rate()
 
-        elif user_choice == "5":
-            movies_stats(movies)
+            elif user_choice == "5":
+                movies_stats()
 
-        elif user_choice == "6":
-            random_movie(movies)
+            elif user_choice == "6":
+                random_movie()
 
-        elif user_choice == "7":
-            search_movies(movies)
+            elif user_choice == "7":
+                search_movies()
 
-        elif user_choice == "8":
-            movies_sorted(movies)
+            elif user_choice == "8":
+                movies_sorted()
 
-        else:
-            print("Invalid choice. Try again.")
+            else:
+                print("Invalid choice. Try again.")
+        except movie_storage.StorageError as error:
+            print(f"Storage error: {error}")
+            input("\nPress Enter to go back to the main menu...")
 
 
-# Display the main menu for the user
 def run_menu():
+    """Display the available movie actions."""
     print("********** My Movies Database **********")
     print("""
 Menu:
@@ -63,10 +62,10 @@ Menu:
     """)
 
 
-# movie rating input validation
-def get_valid_rating():
+def get_valid_rating(prompt="Enter movie rating (1-10): "):
+    """Prompt for a rating from 1 to 10 with at most two decimal places."""
     while True:
-        user_input = input("Enter movie rating (1-10): ")
+        user_input = input(prompt)
 
         try:
             rating = float(user_input)
@@ -81,8 +80,8 @@ def get_valid_rating():
 
 
 
-# movie year input validation
 def get_valid_year():
+    """Prompt for a release year between 1888 and five years from now."""
     current_year = datetime.now().year
 
     while True:
@@ -101,8 +100,9 @@ def get_valid_year():
 
 
 
-# Display all available Movies
-def list_all_movies(movies):
+def list_all_movies():
+    """Load and display all saved movies."""
+    movies = movie_storage.get_movies()
     if len(movies) == 0:
         print("There are no movies to display")
     else:
@@ -117,8 +117,9 @@ def list_all_movies(movies):
     input("\nPress Enter to go back to the main menu...")
 
 
-# Add new movie to Movies list. Validate and check user input
-def add_new_movie(movies):
+def add_new_movie():
+    """Validate the title, rating, and year, then save a new movie."""
+    movies = movie_storage.get_movies()
     while True:
         new_movie_name = input("Enter new movie name: ").strip()
 
@@ -141,25 +142,16 @@ def add_new_movie(movies):
         new_movie_rating
     )
 
-    # update the in-memory data
-    movies[new_movie_name] = {
-        "year": new_movie_year,
-        "rating": new_movie_rating
-    }
-
     print(f"Movie {new_movie_name} with rating: {new_movie_rating} and year: {new_movie_year} successfully added")
 
     input("\nPress Enter to go back to the main menu...")
 
 
-# Delete movie.
-def delete_movie(movies):
-
+def delete_movie():
+    """Delete a saved movie by its exact title."""
     ask_user_delete = input("Enter movie name to delete: ").strip()
 
-    if ask_user_delete in movies:
-        movie_storage.delete_movie(ask_user_delete)
-        del movies[ask_user_delete]
+    if movie_storage.delete_movie(ask_user_delete):
         print(f"{ask_user_delete} successfully deleted")
 
     else:
@@ -168,8 +160,9 @@ def delete_movie(movies):
     input("\nPress Enter to go back to the main menu...")
 
 
-# update the rating of an existing movie.
-def update_movie_rate(movies):
+def update_movie_rate():
+    """Validate and save a new rating for an existing movie."""
+    movies = movie_storage.get_movies()
     ask_user_update_name = input("Enter movie name: ").strip()
 
     if ask_user_update_name not in movies:
@@ -177,16 +170,25 @@ def update_movie_rate(movies):
     else:
         new_movie_rating = get_valid_rating()
 
-        movie_storage.update_movie(ask_user_update_name, new_movie_rating)
-        movies[ask_user_update_name]["rating"] = new_movie_rating
-
-        print(f"Movie {ask_user_update_name} successfully updated")
+        if movie_storage.update_movie(ask_user_update_name, new_movie_rating):
+            print(f"Movie {ask_user_update_name} successfully updated")
+        else:
+            print(f"Movie {ask_user_update_name} doesn't exist!")
 
     input("\nPress Enter to go back to the main menu...")
 
 
 
-def movies_stats(movies):
+def print_movies_with_rating(movies, rating):
+    """Display every movie with the given rating."""
+    for title, data in movies.items():
+        if data["rating"] == rating:
+            print(f"  {title}, {data['rating']}")
+
+
+def movies_stats():
+    """Load movies and display rating statistics, including all ties."""
+    movies = movie_storage.get_movies()
     if len(movies) == 0:
         print("There are no movies in the list to display their stats")
     else:
@@ -203,22 +205,17 @@ def movies_stats(movies):
         print(f"- Average rating: {rating_average:.2f}")
         print(f"- Median rating: {rating_median:.2f}")
 
-        # Display all movies with the highest rating
         print("- Best movies:")
-        for title, data in movies.items():
-            if data["rating"] == highest_rating:
-                print(f"  {title}, {data['rating']}")
+        print_movies_with_rating(movies, highest_rating)
 
-        # Display all movies with the lowest rating
         print("- Worst movies:")
-        for title, data in movies.items():
-            if data["rating"] == lowest_rating:
-                print(f"  {title}, {data['rating']}")
+        print_movies_with_rating(movies, lowest_rating)
 
     input("\nPress Enter to go back to the main menu...")
 
-# Random movie.
-def random_movie(movies):
+def random_movie():
+    """Load saved movies and display a random selection."""
+    movies = movie_storage.get_movies()
     if len(movies) == 0:
         print("There are no movies to choose from")
     else:
@@ -228,8 +225,9 @@ def random_movie(movies):
     input("\nPress Enter to go back to the main menu...")
 
 
-# Search movies.
-def search_movies(movies):
+def search_movies():
+    """Search saved movie titles without regard to capitalization."""
+    movies = movie_storage.get_movies()
     ask_user_search_movies = input("Enter part of movie name: ").strip().lower()
 
     if not ask_user_search_movies:
@@ -252,8 +250,9 @@ def search_movies(movies):
     input("\nPress Enter to go back to the main menu...")
 
 
-#Movies sorted by rating.
-def movies_sorted(movies):
+def movies_sorted():
+    """Load movies and display them in descending rating order."""
+    movies = movie_storage.get_movies()
     if len(movies) == 0:
         print("There are no movies in the list to show!")
     else:
