@@ -42,7 +42,7 @@ cd My_Movies_Database
 
 **3. Check the data file**
 
-The project folder must contain `data.json`. The app reads this file at startup and saves movie changes to it.
+The project folder must contain `data.json`. Each movie action reads the current data from this file, and changes are saved back to it.
 
 If the file is missing, create it with these contents:
 
@@ -51,6 +51,8 @@ If the file is missing, create it with these contents:
 ```
 
 This starts an empty movie collection.
+
+If the file is missing, cannot be decoded, or cannot be read or written, the app displays an error and returns to the menu. Fix the file or its access permissions before trying again. An unreadable file is not automatically replaced with an empty collection.
 
 **4. Start the app**
 
